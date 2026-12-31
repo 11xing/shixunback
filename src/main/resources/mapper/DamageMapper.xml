@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.DamageMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Damage" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="loan_id" property="loanId"/>
+        <result column="user_id" property="userId"/>
+        <result column="book_id" property="bookId"/>
+        <result column="type" property="type"/>
+        <result column="description" property="description"/>
+        <result column="compensation" property="compensation"/>
+        <result column="status" property="status"/>
+        <result column="handled_by" property="handledBy"/>
+        <result column="handled_at" property="handledAt"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, loan_id, user_id, book_id, type, description, compensation,
+        status, handled_by, handled_at, created_at
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM damage WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM damage WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectPendingByLoanId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM damage
+        WHERE loan_id = #{loanId} AND status = 'PENDING' LIMIT 1
+    </select>
+
+    <select id="selectByQuery" resultMap="BaseResultMap">
+        SELECT d.id, d.loan_id, d.user_id, d.book_id, d.type, d.description,
+               d.compensation, d.status, d.handled_by, d.handled_at, d.created_at
+        FROM damage d
+        INNER JOIN book b ON b.id = d.book_id
+        <where>
+            <if test="status != null and status != ''">AND d.status = #{status}</if>
+            <if test="userId != null">AND d.user_id = #{userId}</if>
+            <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
+                <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>
+                <if test="scopeType == 'FLOOR'">AND b.floor = #{scopeValue}</if>
+            </if>
+        </where>
+        ORDER BY CASE WHEN d.status = 'PENDING' THEN 0 ELSE 1 END, d.created_at DESC, d.id DESC
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Damage"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO damage (loan_id, user_id, book_id, type, description, compensation, status)
+        VALUES (#{loanId}, #{userId}, #{bookId}, #{type}, #{description}, #{compensation}, 'PENDING')
+    </insert>
+
+    <update id="confirm">
+        UPDATE damage
+        SET status = 'CONFIRMED', handled_by = #{handledBy}, handled_at = #{handledAt}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(*) FROM damage WHERE status = 'PENDING'
+    </select>
+</mapper>

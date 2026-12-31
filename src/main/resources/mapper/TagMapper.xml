@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.TagMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Tag" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+    </resultMap>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT id, name FROM tag WHERE id = #{id}
+    </select>
+
+    <select id="selectByName" resultMap="BaseResultMap">
+        SELECT id, name FROM tag WHERE name = #{name}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT id, name FROM tag ORDER BY id ASC
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Tag"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO tag (name) VALUES (#{name})
+    </insert>
+
+    <update id="update" parameterType="spring.shixunback.entity.Tag">
+        UPDATE tag SET name = #{name} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM tag WHERE id = #{id}</delete>
+</mapper>

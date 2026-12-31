@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.LoanMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Loan" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="book_id" property="bookId"/>
+        <result column="status" property="status"/>
+        <result column="borrowed_at" property="borrowedAt"/>
+        <result column="due_at" property="dueAt"/>
+        <result column="returned_at" property="returnedAt"/>
+        <result column="renew_count" property="renewCount"/>
+        <result column="last_overdue_date" property="lastOverdueDate"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, book_id, status, borrowed_at, due_at,
+        returned_at, renew_count, last_overdue_date
+    </sql>
+
+    <sql id="Query_Conditions">
+        <where>
+            <if test="userId != null">AND l.user_id = #{userId}</if>
+            <if test="bookId != null">AND l.book_id = #{bookId}</if>
+            <if test="status != null and status != ''">AND l.status = #{status}</if>
+            <if test="overdueOnly != null and overdueOnly == true">
+                AND l.status = 'BORROWING' AND l.due_at &lt; NOW()
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (u.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR u.student_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR b.title LIKE CONCAT('%', #{keyword}, '%')
+                     OR b.isbn LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
+                <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>
+                <if test="scopeType == 'FLOOR'">AND b.floor = #{scopeValue}</if>
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectActiveByUserAndBook" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan
+        WHERE user_id = #{userId} AND book_id = #{bookId} AND status = 'BORROWING'
+        LIMIT 1
+    </select>
+
+    <select id="selectByUser" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan
+        WHERE user_id = #{userId}
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY borrowed_at DESC, id DESC
+    </select>
+
+    <select id="selectByQuery" resultMap="BaseResultMap">
+        SELECT l.id, l.user_id, l.book_id, l.status, l.borrowed_at, l.due_at,
+               l.returned_at, l.renew_count, l.last_overdue_date
+        FROM loan l
+        INNER JOIN `user` u ON u.id = l.user_id
+        INNER JOIN book b ON b.id = l.book_id
+        <include refid="Query_Conditions"/>
+        ORDER BY l.borrowed_at DESC, l.id DESC
+        <if test="offset != null and limit != null">LIMIT #{offset}, #{limit}</if>
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*) FROM loan l
+        INNER JOIN `user` u ON u.id = l.user_id
+        INNER JOIN book b ON b.id = l.book_id
+        <include refid="Query_Conditions"/>
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Loan"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO loan (user_id, book_id, status, borrowed_at, due_at, renew_count)
+        VALUES (#{userId}, #{bookId}, #{status}, #{borrowedAt}, #{dueAt}, 0)
+    </insert>
+
+    <update id="markReturned">
+        UPDATE loan
+        SET status = 'RETURNED', returned_at = #{returnedAt}
+        WHERE id = #{id} AND status = 'BORROWING'
+    </update>
+
+    <update id="renew">
+        UPDATE loan
+        SET due_at = #{dueAt}, renew_count = renew_count + 1
+        WHERE id = #{id} AND status = 'BORROWING' AND renew_count &lt; #{maxRenew}
+    </update>
+
+    <update id="updateLastOverdueDate">
+        UPDATE loan SET last_overdue_date = #{lastOverdueDate} WHERE id = #{id}
+    </update>
+
+    <select id="countBorrowingByUser" resultType="int">
+        SELECT COUNT(*) FROM loan WHERE user_id = #{userId} AND status = 'BORROWING'
+    </select>
+
+    <select id="selectOverdue" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan
+        WHERE status = 'BORROWING' AND due_at &lt; #{now}
+        ORDER BY due_at ASC, id ASC
+    </select>
+
+    <select id="selectDueSoon" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM loan
+        WHERE status = 'BORROWING'
+          AND due_at &gt;= #{now}
+          AND due_at &lt;= DATE_ADD(#{now}, INTERVAL #{days} DAY)
+        ORDER BY due_at ASC, id ASC
+    </select>
+
+    <select id="countBorrowingByBook" resultType="long">
+        SELECT COUNT(*) FROM loan WHERE book_id = #{bookId} AND status = 'BORROWING'
+    </select>
+</mapper>

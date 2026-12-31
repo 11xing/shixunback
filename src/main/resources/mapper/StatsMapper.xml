@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.StatsMapper">
+
+    <!-- 只输出 AND 片段：既可接在固定 WHERE 之后，也可放进 <where> 标签内 -->
+    <sql id="Book_Scope_And">
+        <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
+            <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>
+            <if test="scopeType == 'FLOOR'">AND b.floor = #{scopeValue}</if>
+        </if>
+    </sql>
+
+    <select id="overview" resultType="java.util.Map">
+        SELECT
+            (SELECT COUNT(*) FROM `user`) AS readerCount,
+            (SELECT COUNT(*) FROM book b WHERE 1 = 1 <include refid="Book_Scope_And"/>) AS bookTitleCount,
+            (SELECT COUNT(*) FROM book b WHERE b.status = 'ACTIVE'
+                <include refid="Book_Scope_And"/>) AS activeBookCount,
+            (SELECT COALESCE(SUM(b.total_qty), 0) FROM book b WHERE 1 = 1
+                <include refid="Book_Scope_And"/>) AS totalQty,
+            (SELECT COALESCE(SUM(b.available_qty), 0) FROM book b WHERE 1 = 1
+                <include refid="Book_Scope_And"/>) AS availableQty,
+            (SELECT COALESCE(SUM(b.reserved_qty), 0) FROM book b WHERE 1 = 1
+                <include refid="Book_Scope_And"/>) AS reservedQty,
+            (SELECT COUNT(*) FROM loan l INNER JOIN book b ON b.id = l.book_id
+                WHERE l.status = 'BORROWING' <include refid="Book_Scope_And"/>) AS borrowingCount,
+            (SELECT COUNT(*) FROM loan l INNER JOIN book b ON b.id = l.book_id
+                WHERE l.status = 'BORROWING' AND l.due_at &lt; NOW()
+                <include refid="Book_Scope_And"/>) AS overdueCount,
+            (SELECT COUNT(*) FROM reservation r INNER JOIN book b ON b.id = r.book_id
+                WHERE r.status = 'WAITING' <include refid="Book_Scope_And"/>) AS waitingReserveCount,
+            (SELECT COUNT(*) FROM damage d INNER JOIN book b ON b.id = d.book_id
+                WHERE d.status = 'PENDING' <include refid="Book_Scope_And"/>) AS pendingDamageCount
+    </select>
+
+    <select id="categoryDistribution" resultType="java.util.Map">
+        SELECT c.id AS categoryId, c.name AS categoryName,
+               COUNT(b.id) AS bookTitles,
+               COALESCE(SUM(b.total_qty), 0) AS totalQty,
+               COALESCE(SUM(b.available_qty), 0) AS availableQty
+        FROM book_category c
+        LEFT JOIN book b ON b.category_id = c.id
+        <where>
+            <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
+                <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>
+                <if test="scopeType == 'FLOOR'">AND b.floor = #{scopeValue}</if>
+            </if>
+        </where>
+        GROUP BY c.id, c.name
+        ORDER BY totalQty DESC, c.id ASC
+    </select>
+
+    <select id="hotBooks" resultType="java.util.Map">
+        SELECT b.id AS bookId, b.title AS title, b.author AS author,
+               COUNT(l.id) AS borrowTimes
+        FROM book b
+        LEFT JOIN loan l ON l.book_id = b.id
+        WHERE 1 = 1
+        <include refid="Book_Scope_And"/>
+        GROUP BY b.id, b.title, b.author
+        ORDER BY borrowTimes DESC, b.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <select id="monthlyBorrowTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(l.borrowed_at, '%Y-%m') AS month,
+               COUNT(*) AS borrowCount
+        FROM loan l
+        INNER JOIN book b ON b.id = l.book_id
+        <where>
+            l.borrowed_at &gt;= DATE_SUB(NOW(), INTERVAL #{months} MONTH)
+            <include refid="Book_Scope_And"/>
+        </where>
+        GROUP BY DATE_FORMAT(l.borrowed_at, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+    <select id="collectionSummary" resultType="java.util.Map">
+        SELECT b.id AS bookId, b.isbn AS isbn, b.title AS title,
+               b.total_qty AS totalQty, b.available_qty AS availableQty,
+               b.reserved_qty AS reservedQty,
+               (SELECT COUNT(*) FROM loan l WHERE l.book_id = b.id AND l.status = 'BORROWING') AS borrowingCount,
+               CASE
+                   WHEN b.total_qty = b.available_qty + b.reserved_qty
+                       + (SELECT COUNT(*) FROM loan l WHERE l.book_id = b.id AND l.status = 'BORROWING')
+                   THEN '一致' ELSE '不一致'
+               END AS consistent
+        FROM book b
+        WHERE 1 = 1
+        <include refid="Book_Scope_And"/>
+        ORDER BY b.id ASC
+    </select>
+</mapper>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.CreditLogMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.CreditLog" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="loan_id" property="loanId"/>
+        <result column="change_amount" property="changeAmount"/>
+        <result column="reason" property="reason"/>
+        <result column="change_type" property="changeType"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, loan_id, change_amount, reason, change_type,
+        biz_date, description, created_at
+    </sql>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.CreditLog"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO credit_log (user_id, loan_id, change_amount, reason,
+                                change_type, biz_date, description)
+        VALUES (#{userId}, #{loanId}, #{changeAmount}, #{reason},
+                #{changeType}, #{bizDate}, #{description})
+    </insert>
+
+    <select id="existsByLoanDateType" resultType="int">
+        SELECT COUNT(*) FROM credit_log
+        <where>
+            <if test="loanId != null">AND loan_id = #{loanId}</if>
+            <if test="loanId == null">AND loan_id IS NULL</if>
+            <if test="bizDate != null">AND biz_date = #{bizDate}</if>
+            <if test="bizDate == null">AND biz_date IS NULL</if>
+            <if test="changeType != null">AND change_type = #{changeType}</if>
+        </where>
+    </select>
+
+    <select id="selectByUser" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM credit_log
+        WHERE user_id = #{userId}
+        ORDER BY created_at DESC, id DESC
+    </select>
+
+    <select id="selectByLoanId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM credit_log
+        WHERE loan_id = #{loanId}
+        ORDER BY biz_date DESC, id DESC
+    </select>
+
+    <select id="sumChangeByUser" resultType="int">
+        SELECT COALESCE(SUM(change_amount), 0) FROM credit_log WHERE user_id = #{userId}
+    </select>
+</mapper>

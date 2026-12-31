@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.PermissionMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Permission" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="type" property="type"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">id, code, name, type, description</sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM permission WHERE id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM permission WHERE code = #{code}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM permission ORDER BY id ASC
+    </select>
+
+    <select id="selectByRoleId" resultMap="BaseResultMap">
+        SELECT p.<include refid="Base_Column_List"/>
+        FROM permission p
+        INNER JOIN role_permission rp ON rp.permission_id = p.id
+        WHERE rp.role_id = #{roleId}
+        ORDER BY p.id ASC
+    </select>
+
+    <select id="selectCodesByUserId" resultType="java.lang.String">
+        SELECT DISTINCT p.code
+        FROM `user` u
+        INNER JOIN user_role ur ON ur.user_id = u.id
+        INNER JOIN role_permission rp ON rp.role_id = ur.role_id
+        INNER JOIN permission p ON p.id = rp.permission_id
+        WHERE u.id = #{userId}
+        ORDER BY p.code ASC
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Permission"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO permission (code, name, type, description)
+        VALUES (#{code}, #{name}, #{type}, #{description})
+    </insert>
+
+    <delete id="deleteById">DELETE FROM permission WHERE id = #{id}</delete>
+</mapper>

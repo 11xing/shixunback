@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.BookCategoryMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.BookCategory" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="name" property="name"/>
+        <result column="code" property="code"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">id, parent_id, name, code</sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM book_category WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM book_category ORDER BY parent_id ASC, id ASC
+    </select>
+
+    <select id="selectByParentId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM book_category
+        <where>
+            <if test="parentId == null">parent_id IS NULL</if>
+            <if test="parentId != null">parent_id = #{parentId}</if>
+        </where>
+        ORDER BY id ASC
+    </select>
+
+    <!-- MySQL 8 递归 CTE：返回自身 + 所有层级子分类 id -->
+    <select id="selectDescendantIds" resultType="java.lang.Long">
+        WITH RECURSIVE cat_tree AS (
+            SELECT id FROM book_category WHERE id = #{parentId}
+            UNION ALL
+            SELECT c.id FROM book_category c INNER JOIN cat_tree t ON c.parent_id = t.id
+        )
+        SELECT id FROM cat_tree
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.BookCategory"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO book_category (parent_id, name, code) VALUES (#{parentId}, #{name}, #{code})
+    </insert>
+
+    <update id="update" parameterType="spring.shixunback.entity.BookCategory">
+        UPDATE book_category SET parent_id = #{parentId}, name = #{name}, code = #{code}
+        WHERE id = #{id}
+        <if test="parentId != null">AND #{id} &lt;&gt; #{parentId}</if>
+    </update>
+
+    <delete id="deleteById">DELETE FROM book_category WHERE id = #{id}</delete>
+
+    <select id="countByParentId" resultType="long">
+        SELECT COUNT(*) FROM book_category WHERE parent_id = #{parentId}
+    </select>
+</mapper>

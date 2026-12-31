@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.ReservationMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Reservation" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="book_id" property="bookId"/>
+        <result column="reserve_time" property="reserveTime"/>
+        <result column="status" property="status"/>
+        <result column="expire_time" property="expireTime"/>
+        <result column="notify_time" property="notifyTime"/>
+        <result column="handled_at" property="handledAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, book_id, reserve_time, status, expire_time, notify_time, handled_at
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="selectActiveByUserAndBook" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation
+        WHERE user_id = #{userId} AND book_id = #{bookId}
+          AND status IN ('WAITING', 'READY')
+        LIMIT 1
+    </select>
+
+    <select id="selectQueueByBookId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation
+        WHERE book_id = #{bookId} AND status IN ('WAITING', 'READY')
+        ORDER BY reserve_time ASC, id ASC
+    </select>
+
+    <select id="selectNextWaiting" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation
+        WHERE book_id = #{bookId} AND status = 'WAITING'
+        ORDER BY reserve_time ASC, id ASC LIMIT 1
+    </select>
+
+    <select id="selectExpiredReady" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation
+        WHERE status = 'READY' AND expire_time IS NOT NULL AND expire_time &lt; #{now}
+        ORDER BY expire_time ASC, id ASC
+    </select>
+
+    <select id="selectByUser" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM reservation
+        WHERE user_id = #{userId}
+        <if test="status != null and status != ''">AND status = #{status}</if>
+        ORDER BY reserve_time DESC, id DESC
+    </select>
+
+    <select id="selectByQuery" resultMap="BaseResultMap">
+        SELECT r.id, r.user_id, r.book_id, r.reserve_time, r.status,
+               r.expire_time, r.notify_time, r.handled_at
+        FROM reservation r
+        INNER JOIN book b ON b.id = r.book_id
+        <where>
+            <if test="bookId != null">AND r.book_id = #{bookId}</if>
+            <if test="userId != null">AND r.user_id = #{userId}</if>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+            <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
+                <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>
+                <if test="scopeType == 'FLOOR'">AND b.floor = #{scopeValue}</if>
+            </if>
+        </where>
+        ORDER BY CASE r.status WHEN 'READY' THEN 0 WHEN 'WAITING' THEN 1 ELSE 2 END,
+                 r.reserve_time ASC, r.id ASC
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Reservation"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO reservation (user_id, book_id, reserve_time, status)
+        VALUES (#{userId}, #{bookId}, #{reserveTime}, #{status})
+    </insert>
+
+    <update id="markReady">
+        UPDATE reservation
+        SET status = 'READY', expire_time = #{expireTime}, notify_time = #{notifyTime}
+        WHERE id = #{id} AND status = 'WAITING'
+    </update>
+
+    <update id="markFulfilled">
+        UPDATE reservation
+        SET status = 'FULFILLED', handled_at = #{handledAt}
+        WHERE id = #{id} AND status = 'READY'
+    </update>
+
+    <update id="markExpired">
+        UPDATE reservation
+        SET status = 'EXPIRED', handled_at = #{handledAt}
+        WHERE id = #{id} AND status = 'READY'
+    </update>
+
+    <update id="markCancelled">
+        UPDATE reservation
+        SET status = 'CANCELLED', handled_at = #{handledAt}
+        WHERE id = #{id} AND status IN ('WAITING', 'READY')
+    </update>
+
+    <select id="countQueueByBookId" resultType="int">
+        SELECT COUNT(*) FROM reservation
+        WHERE book_id = #{bookId} AND status IN ('WAITING', 'READY')
+    </select>
+</mapper>

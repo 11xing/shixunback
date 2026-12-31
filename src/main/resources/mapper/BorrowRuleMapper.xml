@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.BorrowRuleMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.BorrowRule" autoMapping="true">
+        <id column="reader_type" property="readerType"/>
+        <result column="max_borrow" property="maxBorrow"/>
+        <result column="loan_days" property="loanDays"/>
+        <result column="renew_days" property="renewDays"/>
+        <result column="max_renew" property="maxRenew"/>
+        <result column="reserve_hold_days" property="reserveHoldDays"/>
+        <result column="overdue_credit_deduct" property="overdueCreditDeduct"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        reader_type, max_borrow, loan_days, renew_days, max_renew,
+        reserve_hold_days, overdue_credit_deduct, updated_at
+    </sql>
+
+    <select id="selectByReaderType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM borrow_rule WHERE reader_type = #{readerType}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM borrow_rule ORDER BY reader_type ASC
+    </select>
+
+    <update id="update" parameterType="spring.shixunback.entity.BorrowRule">
+        UPDATE borrow_rule
+        SET max_borrow = #{maxBorrow}, loan_days = #{loanDays}, renew_days = #{renewDays},
+            max_renew = #{maxRenew}, reserve_hold_days = #{reserveHoldDays},
+            overdue_credit_deduct = #{overdueCreditDeduct}
+        WHERE reader_type = #{readerType}
+    </update>
+
+    <insert id="upsert" parameterType="spring.shixunback.entity.BorrowRule">
+        INSERT INTO borrow_rule (reader_type, max_borrow, loan_days, renew_days,
+                                 max_renew, reserve_hold_days, overdue_credit_deduct)
+        VALUES (#{readerType}, #{maxBorrow}, #{loanDays}, #{renewDays},
+                #{maxRenew}, #{reserveHoldDays}, #{overdueCreditDeduct})
+        ON DUPLICATE KEY UPDATE
+            max_borrow = VALUES(max_borrow), loan_days = VALUES(loan_days),
+            renew_days = VALUES(renew_days), max_renew = VALUES(max_renew),
+            reserve_hold_days = VALUES(reserve_hold_days),
+            overdue_credit_deduct = VALUES(overdue_credit_deduct)
+    </insert>
+</mapper>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.BookTagMapper">
+
+    <select id="selectByBookId" resultType="spring.shixunback.entity.BookTag">
+        SELECT book_id AS bookId, tag_id AS tagId FROM book_tag WHERE book_id = #{bookId}
+    </select>
+
+    <select id="listTagIdsByBookId" resultType="java.lang.Long">
+        SELECT tag_id FROM book_tag WHERE book_id = #{bookId}
+    </select>
+
+    <select id="listBookIdsByTagId" resultType="java.lang.Long">
+        SELECT book_id FROM book_tag WHERE tag_id = #{tagId}
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.BookTag">
+        INSERT INTO book_tag (book_id, tag_id) VALUES (#{bookId}, #{tagId})
+    </insert>
+
+    <delete id="deleteByBookId">DELETE FROM book_tag WHERE book_id = #{bookId}</delete>
+
+    <insert id="insertBatch">
+        INSERT INTO book_tag (book_id, tag_id) VALUES
+        <foreach collection="tagIds" item="tagId" separator=",">
+            (#{bookId}, #{tagId})
+        </foreach>
+    </insert>
+</mapper>

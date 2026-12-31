@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.RoleMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.Role" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="code" property="code"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">id, code, name, description, created_at</sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM role WHERE id = #{id}
+    </select>
+
+    <select id="selectByCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM role WHERE code = #{code}
+    </select>
+
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM role ORDER BY id ASC
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.Role"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO role (code, name, description) VALUES (#{code}, #{name}, #{description})
+    </insert>
+
+    <update id="update" parameterType="spring.shixunback.entity.Role">
+        UPDATE role SET name = #{name}, description = #{description} WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">DELETE FROM role WHERE id = #{id}</delete>
+</mapper>

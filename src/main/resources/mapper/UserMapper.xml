@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="spring.shixunback.mapper.UserMapper">
+
+    <resultMap id="BaseResultMap" type="spring.shixunback.entity.User" autoMapping="true">
+        <id column="id" property="id"/>
+        <result column="student_no" property="studentNo"/>
+        <result column="name" property="name"/>
+        <result column="email" property="email"/>
+        <result column="password_hash" property="passwordHash"/>
+        <result column="reader_type" property="readerType"/>
+        <result column="credit_score" property="creditScore"/>
+        <result column="avatar_url" property="avatarUrl"/>
+        <result column="college" property="college"/>
+        <result column="grade" property="grade"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, student_no, name, email, password_hash, reader_type, credit_score,
+        avatar_url, college, grade, created_at, updated_at
+    </sql>
+
+    <sql id="Query_Conditions">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (student_no LIKE CONCAT('%', #{keyword}, '%')
+                     OR name LIKE CONCAT('%', #{keyword}, '%')
+                     OR email LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="readerType != null and readerType != ''">
+                AND reader_type = #{readerType}
+            </if>
+            <if test="minCredit != null">
+                AND credit_score &gt;= #{minCredit}
+            </if>
+            <if test="maxCredit != null">
+                AND credit_score &lt;= #{maxCredit}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectById" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `user` WHERE id = #{id}
+    </select>
+
+    <select id="selectByStudentNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `user` WHERE student_no = #{studentNo}
+    </select>
+
+    <select id="selectByEmail" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `user` WHERE email = #{email}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/> FROM `user`
+        <include refid="Query_Conditions"/>
+        ORDER BY credit_score ASC, id ASC
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*) FROM `user` <include refid="Query_Conditions"/>
+    </select>
+
+    <insert id="insert" parameterType="spring.shixunback.entity.User"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO `user` (student_no, name, email, password_hash, reader_type,
+                            credit_score, avatar_url, college, grade)
+        VALUES (#{studentNo}, #{name}, #{email}, #{passwordHash}, #{readerType},
+                #{creditScore}, #{avatarUrl}, #{college}, #{grade})
+    </insert>
+
+    <update id="update" parameterType="spring.shixunback.entity.User">
+        UPDATE `user`
+        SET name = #{name}, email = #{email}, reader_type = #{readerType},
+            avatar_url = #{avatarUrl}, college = #{college}, grade = #{grade}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateCreditScore">
+        UPDATE `user`
+        SET credit_score = credit_score + #{delta}
+        WHERE id = #{id}
+          AND credit_score + #{delta} &gt;= 0
+          AND credit_score + #{delta} &lt;= 100
+    </update>
+
+    <update id="setCreditScore">
+        UPDATE `user` SET credit_score = #{score}
+        WHERE id = #{id} AND #{score} &gt;= 0 AND #{score} &lt;= 100
+    </update>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM `user`
+    </select>
+</mapper>
