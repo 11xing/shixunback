@@ -2,7 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="spring.shixunback.mapper.StatsMapper">
 
-    <!-- 只输出 AND 片段：既可接在固定 WHERE 之后，也可放进 <where> 标签内 -->
     <sql id="Book_Scope_And">
         <if test="scopeType != null and scopeType != 'ALL' and scopeValue != null and scopeValue != ''">
             <if test="scopeType == 'DEPARTMENT'">AND b.department = #{scopeValue}</if>

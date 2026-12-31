@@ -11,11 +11,6 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/**
- * Mapper 层契约自检：不启动 Spring、不依赖数据库，
- * 用 MyBatis 原生解析器加载全部 mapper XML，并逐接口核对方法是否有对应 statement。
- * 队友后续新增/修改 Mapper 时可直接运行本测试防止漏写 SQL。
- */
 class MapperXmlParseTest {
 
     private static final String[] MAPPERS = {

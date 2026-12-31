@@ -28,7 +28,6 @@
         ORDER BY id ASC
     </select>
 
-    <!-- MySQL 8 递归 CTE：返回自身 + 所有层级子分类 id -->
     <select id="selectDescendantIds" resultType="java.lang.Long">
         WITH RECURSIVE cat_tree AS (
             SELECT id FROM book_category WHERE id = #{parentId}

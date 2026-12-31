@@ -3,7 +3,6 @@ package spring.shixunback.mapper;
 import spring.shixunback.entity.Role;
 import java.util.List;
 
-/** 系统角色表 mapper：READER / LIBRARY_ADMIN / SUPER_ADMIN。 */
 public interface RoleMapper {
 
     Role selectById(Long id);
