@@ -43,7 +43,7 @@ CREATE TABLE `user` (
   `email`         VARCHAR(128) NOT NULL COMMENT '邮箱（唯一）',
   `name`          VARCHAR(64) NOT NULL COMMENT '姓名',
   `password_hash` VARCHAR(100) NOT NULL COMMENT '密码摘要（BCrypt）',
-  `reader_type`   ENUM('UNDERGRAD','GRAD','TEACHER') NOT NULL DEFAULT 'UNDERGRAD' COMMENT '读者类型：本科生/研究生/教师，仅决定借阅规则',
+  `reader_type`   ENUM('UNDERGRAD','GRAD','TEACHER','JUNIOR') NOT NULL DEFAULT 'UNDERGRAD' COMMENT '读者类型：本科生/研究生/教师/专科生，仅决定借阅规则',
   `credit_score`  INT         NOT NULL DEFAULT 100 COMMENT '信用分 0~100，低于 60 禁止新增借阅与预约',
   `avatar_url`    VARCHAR(255) DEFAULT NULL COMMENT '头像地址',
   `college`       VARCHAR(64) DEFAULT NULL COMMENT '学院',
@@ -109,7 +109,7 @@ CREATE TABLE `admin_scope` (
 -- 2. 借阅规则、分类与标签
 -- ------------------------------------------------------------
 CREATE TABLE `borrow_rule` (
-  `reader_type`           ENUM('UNDERGRAD','GRAD','TEACHER') NOT NULL COMMENT '读者类型',
+  `reader_type`           ENUM('UNDERGRAD','GRAD','TEACHER','JUNIOR') NOT NULL COMMENT '读者类型：本科生/研究生/教师/专科生',
   `max_borrow`            INT NOT NULL COMMENT '最大在借册数',
   `loan_days`             INT NOT NULL COMMENT '借期（天）',
   `max_renew`             INT NOT NULL DEFAULT 1 COMMENT '最大续借次数',
@@ -361,10 +361,11 @@ INSERT INTO `user` (`id`, `student_no`, `email`, `name`, `password_hash`, `reade
 (2, 'A00002',  'lib@shuzhou.edu',      '图书管理员', '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'TEACHER',   100, '图书馆',     '管理员'),
 (3, '20230101','undergrad@shuzhou.edu','林小雨',     '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'UNDERGRAD',  96, '计算机学院', '2023级'),
 (4, '20220102','grad@shuzhou.edu',     '周贤宜',     '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'GRAD',      100, '文学院',     '2022级'),
-(5, '20190001','teacher@shuzhou.edu',  '余老师',     '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'TEACHER',   100, '计算机学院', '教师');
+(5, '20190001','teacher@shuzhou.edu',  '余老师',     '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'TEACHER',   100, '计算机学院', '教师'),
+(6, '20240103','junior@shuzhou.edu',   '陈知微',     '$2a$10$gAysnNzOOtlJ6C07RBTCoerxwp1.vKl38r2AWDszPCONOskC/D4VK', 'JUNIOR',    100, '计算机学院', '2024级');
 
 INSERT INTO `user_role` (`user_id`, `role_id`) VALUES
-(1, 3), (2, 2), (3, 1), (4, 1), (5, 1);
+(1, 3), (2, 2), (3, 1), (4, 1), (5, 1), (6, 1);
 
 INSERT INTO `admin_scope` (`user_id`, `scope_type`, `scope_value`) VALUES
 (1, 'ALL', NULL),
@@ -374,7 +375,8 @@ INSERT INTO `admin_scope` (`user_id`, `scope_type`, `scope_value`) VALUES
 INSERT INTO `borrow_rule` (`reader_type`, `max_borrow`, `loan_days`, `max_renew`, `renew_days`, `reserve_hold_days`, `overdue_credit_deduct`) VALUES
 ('UNDERGRAD', 5,  30, 1, 15, 3, 2),
 ('GRAD',      8,  60, 1, 15, 3, 2),
-('TEACHER',  10,  90, 1, 15, 3, 2);
+('TEACHER',  10,  90, 1, 15, 3, 2),
+('JUNIOR',    4,  30, 1, 15, 3, 2);
 
 -- 多级分类
 INSERT INTO `book_category` (`id`, `parent_id`, `name`, `code`) VALUES

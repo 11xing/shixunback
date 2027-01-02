@@ -40,12 +40,14 @@ public class LoginUser implements UserDetails {
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
        List<GrantedAuthority> authorities=new ArrayList<>();
-       if(roles!=null&&roles.isEmpty()){
+       // hasAnyRole("LIBRARY_ADMIN") 实际校验的是 ROLE_LIBRARY_ADMIN，因此角色需加 ROLE_ 前缀
+       if(roles!=null&&!roles.isEmpty()){
            for(String role:roles){
-               authorities.add(new SimpleGrantedAuthority(role));
+               authorities.add(new SimpleGrantedAuthority("ROLE_"+role));
            }
        }
-       if(permissions!=null&&permissions.isEmpty()){
+       // 权限码原样放入，供 hasAuthority('BTN_ADMIN_BOOK_EDIT') 校验
+       if(permissions!=null&&!permissions.isEmpty()){
            for(String permission:permissions){
                authorities.add(new SimpleGrantedAuthority(permission));
            }

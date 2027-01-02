@@ -15,9 +15,18 @@ spring:
     view:
       prefix: /WEB-INF/jsp/
       suffix: .jsp
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 10MB
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: GMT+8
+
+# 管理员上传的图书封面保存目录（相对项目运行目录，可通过 /covers/** 访问）
+book:
+  cover-dir: upload/covers
 
 mybatis:
   mapper-locations: classpath*:mapper/**/*.xml

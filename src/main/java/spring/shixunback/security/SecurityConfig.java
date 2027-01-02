@@ -2,6 +2,7 @@ package spring.shixunback.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -32,8 +33,10 @@ public class SecurityConfig {
 
                 // 2. 配置 URL 拦截规则 (按顺序匹配，先匹配的生效)
                 .authorizeRequests()
-                // 公开访问：登录、注册、静态资源、图书列表、说明页
-                .antMatchers("/login", "/register", "/doLogin", "/css/**", "/js/**", "/images/**").permitAll()
+
+                .antMatchers("/login", "/register", "/doLogin", "/css/**", "/js/**", "/images/**", "/covers/**").permitAll()
+                // 借书是写操作：必须登录（未登录 POST 会跳到登录页，而不是被 /books/** 放行后报 403）
+                .antMatchers(HttpMethod.POST, "/books/*/borrow").authenticated()
                 .antMatchers("/books/**", "/guide").permitAll()
                 // 管理端：必须是图书管理员或超级管理员
                 .antMatchers("/admin/**").hasAnyRole("LIBRARY_ADMIN", "SUPER_ADMIN")
@@ -49,10 +52,15 @@ public class SecurityConfig {
                 .loginProcessingUrl("/doLogin")  // 表单提交的 action 路径
                 .defaultSuccessUrl("/books")     // 登录成功后跳转到图书列表
                 .failureHandler((request, response, exception) -> {
-                    // 登录失败处理：返回 JSON 或重定向。这里返回 JSON 方便前端提示
-                    response.setContentType("application/json;charset=utf-8");
-                    response.getWriter().write("{\"code\":401, \"msg\":\"学号或密码错误\"}");
+                    if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+                        response.setStatus(401);   // ← 补真实状态码
+                        response.setContentType("application/json;charset=utf-8");
+                        response.getWriter().write("{\"code\":401, \"msg\":\"学号或密码错误\"}");
+                    } else {
+                        response.sendRedirect("/login?error=true");
+                    }
                 })
+
                 .permitAll() // 登录相关页面允许匿名访问
                 .and()
 
@@ -63,12 +71,18 @@ public class SecurityConfig {
                 .permitAll()
                 .and()
 
+                // 4.5 记住登录：登录页勾选后写入 7 天有效的记住我 Cookie，关掉浏览器再打开仍保持登录
+                .rememberMe()
+                .rememberMeParameter("remember-me")
+                .tokenValiditySeconds(7 * 24 * 3600)
+                .key("shuzhou-remember-me")
+                .and()
+
                 // 5. 配置异常处理 (401 未登录 / 403 无权限)
                 .exceptionHandling()
                 .authenticationEntryPoint((request, response, authException) -> {
-                    // 未登录访问受保护资源 (401)
-                    // 如果是 Ajax 请求返回 JSON，如果是页面请求重定向到登录页
                     if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With"))) {
+                        response.setStatus(401);
                         response.setContentType("application/json;charset=utf-8");
                         response.getWriter().write("{\"code\":401, \"msg\":\"请先登录\"}");
                     } else {
@@ -76,10 +90,11 @@ public class SecurityConfig {
                     }
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
-                    // 已登录但权限不足 (403)
+                    response.setStatus(403);
                     response.setContentType("application/json;charset=utf-8");
                     response.getWriter().write("{\"code\":403, \"msg\":\"权限不足，拒绝访问\"}");
                 });
+
 
         return http.build();
     }
