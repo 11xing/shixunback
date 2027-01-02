@@ -4,34 +4,75 @@ import lombok.Data; // 生成 getter / setter 等
 import org.springframework.security.core.GrantedAuthority;            // 授权项接口
 import org.springframework.security.core.authority.SimpleGrantedAuthority; // 授权项实现
 import org.springframework.security.core.userdetails.UserDetails;     // Spring Security 登录用户接口
+import spring.shixunback.entity.User;
+
+import java.util.ArrayList;
 import java.util.Collection; // 授权项集合
 import java.util.List;       // 角色、权限码列表
 import java.util.stream.Collectors; // 流收集工具
 
-@Data // @Data 生成的 getUsername()、getPassword() 正好实现 UserDetails 的两个抽象方法
-public class LoginUser implements UserDetails { // 交给 Spring Security 管理的登录用户对象
-    private Long userId;       // 数据库 user.id，业务写入 user_id 时都从这里取
-    private String username;   // 登录标识：学号 student_no
-    private String password;   // BCrypt 摘要 password_hash，登录时由框架自动比对
-    private String readerType; // 读者类型，借书校验规则时直接读，省一次查库
-    private Integer creditScore; // 信用分，低于 60 禁止新增借阅与预约
-
-    private List<String> roles;       // 系统角色：READER / LIBRARY_ADMIN / SUPER_ADMIN
-    private List<String> permissions; // 权限码，来自 role_permission 关联查询
-    private String scopeType;         // 管理员数据范围类型，来自 admin_scope
-    private String scopeValue;        // 管理员数据范围值（具体书库/院系/楼层）
-
-    // UserDetails 要求实现：把权限码包装成授权项，@PreAuthorize 与 JSP sec:authorize 才能识别
+// LoginUser 类实现了 UserDetails 接口，用于存储用户登录信息
+public class LoginUser implements UserDetails {
+    // 用户信息
+    private User user;
+    // 角色列表
+    private List<String> roles;
+    // 权限列表
+    private List<String> permissions;
+    //逐行注释讲解
+    // 构造函数，用于初始化用户信息、角色列表和权限列表
+    public LoginUser(User user, List<String> roles, List<String> permissions) {
+        this.user = user;
+        this.roles=roles;
+        this.permissions=permissions;
+    }
+    // 获取用户信息
+    public User getUser() {
+        return user;
+    }
+    public List<String> getRoles(){
+        return roles;
+    }
+    public List<String> getPermissions(){
+        return permissions;
+    }
+    // 获取用户授权项
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        return permissions.stream()
-                .map(SimpleGrantedAuthority::new)
-                .collect(Collectors.toList());
+       List<GrantedAuthority> authorities=new ArrayList<>();
+       if(roles!=null&&roles.isEmpty()){
+           for(String role:roles){
+               authorities.add(new SimpleGrantedAuthority(role));
+           }
+       }
+       if(permissions!=null&&permissions.isEmpty()){
+           for(String permission:permissions){
+               authorities.add(new SimpleGrantedAuthority(permission));
+           }
+       }
+       return authorities;
     }
+    // 获取用户密码
+    @Override
+    public String getPassword(){
+        return user.getPasswordHash();
+    }
+    // 获取用户账号
+    @Override
+    public String getUsername() {
+        return user.getStudentNo(); // 返回学号作为登录账号
+    }
+    // 账号是否过期
+    // 账号是否过期
+    @Override
+    public boolean isAccountNonExpired() { return true; }
 
-    // 以下四项为账号状态开关，本项目未做锁定/过期业务，全部返回 true 表示正常
-    @Override public boolean isAccountNonExpired() { return true; }     // 账号未过期
-    @Override public boolean isAccountNonLocked() { return true; }      // 账号未锁定
-    @Override public boolean isCredentialsNonExpired() { return true; } // 凭据未过期
-    @Override public boolean isEnabled() { return true; }               // 账号已启用
+    // 账号是否锁定
+    @Override
+    public boolean isAccountNonLocked() { return true; }
+
+    @Override
+    public boolean isCredentialsNonExpired() { return true; }
+    @Override
+    public boolean isEnabled() { return true; }
 }

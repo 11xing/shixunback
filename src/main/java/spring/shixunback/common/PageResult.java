@@ -15,7 +15,20 @@ public class PageResult<T> { // 泛型类：T 是每页中的数据类型，如 
     public PageResult(List<T> list, long total, int pageNum, int pageSize) {
         this.list = list; this.total = total;          // 数据集合与总数
         this.pageNum = pageNum; this.pageSize = pageSize; // 分页参数原样回传
-        // 先转 double 避免整数除法截断，再向上取整：23 条 / 每页 10 条 = 3 页
-        this.pages = (int) Math.ceil((double) total / pageSize);
     }
+    public int getPages(){
+        return pageSize<=0?0:(int)((total+pageSize-1)/pageSize);
+    }
+    /** 上一页页码，最小为 1 */
+    public int getPrev() { return pageNum > 1 ? pageNum - 1 : 1; }
+    /** 下一页页码，最大为总页数 */
+    public int getNext() { return pageNum < getPages() ? pageNum + 1 : getPages(); }
+    /** 是否还有下一页，JSP 用来禁用「下一页」按钮 */
+    public boolean getHasNext() { return pageNum < getPages(); }
+    public boolean getHasPrev() { return pageNum > 1; }
+
+    public List<T> getList() { return list; }
+    public long getTotal() { return total; }
+    public int getPageNum() { return pageNum; }
+    public int getPageSize() { return pageSize; }
 }

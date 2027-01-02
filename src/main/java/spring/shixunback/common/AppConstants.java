@@ -1,40 +1,36 @@
-package spring.shixunback.common; // 公共包
+package spring.shixunback.common;
 
-public final class AppConstants { // final：不允许被继承
-    private AppConstants() {}     // 私有空构造：禁止实例化，只作为常量容器
-
-    // 内部接口中的字段隐式为 public static final，可直接 AppConstants.Perm.BOOK_MANAGE 引用
-    // 下列权限码必须与数据库 permission.code 的初始化数据保持一致
+public class AppConstants {
     public interface Perm {
-        String BOOK_VIEW = "BOOK_VIEW";                     // 查看图书
-        String BOOK_MANAGE = "BOOK_MANAGE";                 // 图书新增/编辑/上下架/总量调整
-        String CATEGORY_MANAGE = "CATEGORY_MANAGE";         // 分类与标签维护
-        String RULE_MANAGE = "RULE_MANAGE";                 // 借阅规则配置
-        String RESERVATION_MANAGE = "RESERVATION_MANAGE";   // 预约队列管理
-        String DAMAGE_MANAGE = "DAMAGE_MANAGE";             // 报损/遗失处理
-        String STATS_VIEW = "STATS_VIEW";                   // 统计报表查看
-        String LOG_VIEW = "LOG_VIEW";                       // 操作日志查看
-        String ROLE_MANAGE = "ROLE_MANAGE";                 // 角色权限与用户角色配置
-        String CREDIT_RESTORE = "CREDIT_RESTORE";           // 人工恢复信用分
-    }
+        String MENU_BOOK = "MENU_BOOK"; // 图书管理
+        String MENU_MY = "MENU_MY"; // 我的
+        String MENU_ADMIN_BOOK = "MENU_ADMIN_BOOK"; // 管理图书
+        String MENU_ADMIN_RESERVATION = "MENU_ADMIN_RESERVATION"; // 管理预约
+        String MENU_ADMIN_DAMAGE = "MENU_ADMIN_DAMAGE"; // 管理损坏
+        String MENU_ADMIN_STATS = "MENU_ADMIN_STATS"; // 管理统计
+        String MENU_ADMIN_LOG = "MENU_ADMIN_LOG"; // 管理日志
+        String MENU_ADMIN_SYSTEM = "MENU_ADMIN_SYSTEM"; // 管理系统
 
-    // 写入 operation_log.module 的模块名
-    public interface AuditModule {
-        String BOOK = "BOOK", LOAN = "LOAN", RESERVATION = "RESERVATION",
-               RULE = "RULE", ROLE = "ROLE", DAMAGE = "DAMAGE", CREDIT = "CREDIT";
-    }
+        String BTN_BOOK_BORROW = "BTN_BOOK_BORROW"; // 借书
+        String BTN_BOOK_RESERVE = "BTN_BOOK_RESERVE"; // 预约
+        String BTN_LOAN_RETURN = "BTN_LOAN_RETURN"; // 还书
+        String BTN_LOAN_RENEW = "BTN_LOAN_RENEW"; // 续借
+        String BTN_ADMIN_BOOK_ADD = "BTN_ADMIN_BOOK_ADD"; // 管理图书添加
+        String BTN_ADMIN_BOOK_EDIT = "BTN_ADMIN_BOOK_EDIT"; // 管理图书编辑
+        String BTN_ADMIN_BOOK_OFF_SHELF = "BTN_ADMIN_BOOK_OFF_SHELF"; // 管理图书下架
+        String BTN_ADMIN_RES_CANCEL = "BTN_ADMIN_RES_CANCEL"; // 管理预约取消
+        String BTN_ADMIN_CREDIT_RESTORE = "BTN_ADMIN_CREDIT_RESTORE"; // 管理信用恢复
 
-    // 写入 operation_log.action 的动作名
-    public interface AuditAction {
-        String ADD = "ADD", EDIT = "EDIT", OFF_SHELF = "OFF_SHELF",
-               BORROW = "BORROW", RETURN = "RETURN", CANCEL = "CANCEL", UPDATE = "UPDATE";
-    }
-
-    // 信用分业务规则常量
-    public interface Credit {
-        int INIT = 100, MIN_BORROW = 60;                 // 初始 100 分；低于 60 禁止新增借阅与预约
-        int RESERVE_NO_SHOW = -5, OVERDUE_DAILY = -2, DAMAGE = -10; // 三种扣分分值
-        String REASON_OVERDUE = "OVERDUE", REASON_RESTORE = "RESTORE"; // credit_log.reason 原因码
-        String CHANGE_TYPE_OVERDUE_DAILY = "OVERDUE_DAILY"; // 配合 (loan_id,biz_date,change_type) 唯一键保证逾期按日幂等
+        String API_LOAN_CREATE = "API_LOAN_CREATE"; // 借书API
+        String API_LOAN_RETURN = "API_LOAN_RETURN"; // 还书API
+        String API_LOAN_RENEW = "API_LOAN_RENEW"; // 续借API
+        String API_RESERVATION_CREATE = "API_RESERVATION_CREATE"; // 预约API
+        String API_RESERVATION_CANCEL = "API_RESERVATION_CANCEL"; // 取消预约API
+        String API_ADMIN_BOOK_MANAGE = "API_ADMIN_BOOK_MANAGE"; // 管理图书API
+        String API_ADMIN_RULE_MANAGE = "API_ADMIN_RULE_MANAGE"; // 管理规则API
+        String API_ADMIN_ROLE_MANAGE = "API_ADMIN_ROLE_MANAGE"; // 管理角色API
+        String API_ADMIN_SCOPE_MANAGE = "API_ADMIN_SCOPE_MANAGE"; // 管理范围API
+        String API_ADMIN_STATS_VIEW = "API_ADMIN_STATS_VIEW"; // 管理统计API
+        String API_ADMIN_LOG_VIEW = "API_ADMIN_LOG_VIEW"; // 管理日志API
     }
 }

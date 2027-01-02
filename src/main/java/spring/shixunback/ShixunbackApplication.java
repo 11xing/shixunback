@@ -11,7 +11,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @MapperScan("spring.shixunback.mapper")
 @EnableScheduling
 public class ShixunbackApplication extends SpringBootServletInitializer {
-
     public static void main(String[] args) {
         SpringApplication.run(ShixunbackApplication.class, args);
     }
@@ -20,5 +19,4 @@ public class ShixunbackApplication extends SpringBootServletInitializer {
     protected SpringApplicationBuilder configure(SpringApplicationBuilder builder) {
         return builder.sources(ShixunbackApplication.class);
     }
-
 }
